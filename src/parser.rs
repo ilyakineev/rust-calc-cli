@@ -1,13 +1,18 @@
 use crate::token::Token;
 
-struct Parser {
+pub struct Parser {
     tokens: Vec<Token>,
     pos: usize,
 }
 
 impl Parser {
-    fn new(tokens: Vec<Token>) -> Self {
+    pub fn new(tokens: Vec<Token>) -> Self {
         Self { tokens, pos: 0 }
+    }
+
+    pub fn parse(tokens: &[Token]) -> Result<f64, String> {
+        let mut parser = Parser::new(tokens.to_vec());
+        parser.parse_expression()
     }
 
     pub fn parse_expression(&mut self) -> Result<f64, String> {
