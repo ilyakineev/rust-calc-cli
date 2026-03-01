@@ -10,11 +10,6 @@ impl Parser {
         Self { tokens, pos: 0 }
     }
 
-    pub fn parse(tokens: &[Token]) -> Result<f64, String> {
-        let mut parser = Parser::new(tokens.to_vec());
-        parser.parse_expression()
-    }
-
     pub fn parse_expression(&mut self) -> Result<f64, String> {
         let mut left = self.parse_term()?;
         loop {
@@ -37,9 +32,28 @@ impl Parser {
     }
 
     pub fn parse_term(&mut self) -> Result<f64, String> {
-        // Для умножения и деления
-        let mut result: Result<f64, String> = self.parse_factor();
-        result
+        let mut left = self.parse_factor()?;
+
+        loop {
+            match self.current_token() {
+                Some(&Token::Multiply) => {
+                    self.advance();
+                    let right = self.parse_factor()?;
+                    left = left * right;
+                }
+                Some(&Token::Divide) => {
+                    self.advance();
+                    let right = self.parse_factor()?;
+                    if right == 0.0 {
+                        return Err("Division by zero".to_string());
+                    }
+                    left = left / right;
+                }
+                _ => break,
+            }
+        }
+
+        Ok(left)
     }
 
     pub fn parse_factor(&mut self) -> Result<f64, String> {
@@ -48,8 +62,8 @@ impl Parser {
                 self.advance();
                 Ok(num)
             }
-            Some(token) => Err(format!("Ожидалось число, а найден {:?}", token)),
-            None => Err("Неожиданный конец выражения".to_string()),
+            Some(token) => Err(format!("Expected a number but found {:?}", token)),
+            None => Err("Unexpected end of expression".to_string()),
         }
     }
 
@@ -81,7 +95,7 @@ mod tests {
                 let mut parser = Parser::new(tokens);
                 assert!(
                     parser.parse_expression().is_err(),
-                    "Парсер должен был вернуть ошибку для: {}",
+                    "Parser should have returned an error for: {}",
                     expression
                 );
             }
@@ -122,9 +136,36 @@ mod tests {
     #[test]
     fn test_error_cases() {
         assert_fails("+ 5");
-        assert_fails("ываыва");
-        assert_fails("+ в");
         assert_fails("5 +");
         assert_fails("5 + - 2");
+        assert_fails("dsf");
+        assert_fails("+ R");
+        assert_fails("+ =");
+        assert_fails("+ 9&");
+        assert_fails("10 / 0");
+    }
+
+    #[test]
+    fn test_terms() {
+        assert_parses_to("3 * 5", 15.0);
+        assert_parses_to("10 / 2", 5.0);
+    }
+
+    #[test]
+    fn test_precedence() {
+        assert_parses_to("2 + 3 * 4", 14.0);
+        assert_parses_to("5 * 2 + 3", 13.0);
+        assert_parses_to("20 - 10 / 2", 15.0);
+        assert_parses_to("10 / 2 - 3", 2.0);
+        assert_parses_to("10 / 2 * 3", 15.0);
+    }
+
+    #[test]
+    fn test_parentheses() {
+        assert_parses_to("(2 + 3) * 4", 20.0);
+        assert_parses_to("2 * (3 + 4)", 14.0);
+        assert_parses_to("10 / (2 + 3)", 2.0);
+        assert_fails("(2 + 3");
+        assert_fails("2 + 3)");
     }
 }
