@@ -10,6 +10,19 @@ impl Parser {
         Self { tokens, pos: 0 }
     }
 
+    pub fn parse(&mut self) -> Result<f64, String> {
+        let result = self.parse_expression()?;
+
+        if let Some(token) = self.current_token() {
+            return Err(format!(
+                "Unexpected token at end of expression: {:?}",
+                token
+            ));
+        }
+
+        Ok(result)
+    }
+
     pub fn parse_expression(&mut self) -> Result<f64, String> {
         let mut left = self.parse_term()?;
         loop {
@@ -62,12 +75,21 @@ impl Parser {
                 self.advance();
                 Ok(num)
             }
+            Some(&Token::LeftParen) => {
+                self.advance();
+                let result = self.parse_expression()?;
+                if self.current_token() != Some(&Token::RightParen) {
+                    return Err("Missing closing parenthesis".to_string());
+                }
+                self.advance();
+                Ok(result)
+            }
             Some(token) => Err(format!("Expected a number but found {:?}", token)),
             None => Err("Unexpected end of expression".to_string()),
         }
     }
 
-    pub fn current_token(&mut self) -> Option<&Token> {
+    pub fn current_token(&self) -> Option<&Token> {
         self.tokens.get(self.pos)
     }
 
@@ -86,7 +108,7 @@ mod tests {
     fn assert_parses_to(expression: &str, expected: f64) {
         let tokens = tokenize(expression).unwrap();
         let mut parser = Parser::new(tokens);
-        assert_eq!(parser.parse_expression(), Ok(expected));
+        assert_eq!(parser.parse(), Ok(expected));
     }
 
     fn assert_fails(expression: &str) {
@@ -94,7 +116,7 @@ mod tests {
             Ok(tokens) => {
                 let mut parser = Parser::new(tokens);
                 assert!(
-                    parser.parse_expression().is_err(),
+                    parser.parse().is_err(),
                     "Parser should have returned an error for: {}",
                     expression
                 );

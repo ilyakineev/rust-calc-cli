@@ -18,7 +18,7 @@ fn main() {
     match tokenize(&expression) {
         Ok(tokens) => {
             let mut parser = Parser::new(tokens);
-            match parser.parse_expression() {
+            match parser.parse() {
                 Ok(result) => {
                     println!("{}", result);
                 }
