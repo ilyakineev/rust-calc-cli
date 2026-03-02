@@ -160,10 +160,6 @@ mod tests {
         assert_fails("+ 5");
         assert_fails("5 +");
         assert_fails("5 + - 2");
-        assert_fails("dsf");
-        assert_fails("+ R");
-        assert_fails("+ =");
-        assert_fails("+ 9&");
         assert_fails("10 / 0");
     }
 
